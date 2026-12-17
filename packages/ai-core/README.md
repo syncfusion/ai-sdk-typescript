@@ -1,8 +1,8 @@
 # @syncfusion/ai-core
 
-The agent runner of the Syncfusion® AI SDK for TypeScript: model calls, tools with approval, provider routing and fallback, context assembly, structured output, streaming and the run lifecycle.
+The agent runtime for the Syncfusion AI SDK for TypeScript. It provides model calls, typed tools, provider routing and fallback, context assembly, structured output, streaming, approvals, stop conditions, and the run lifecycle.
 
-## Install
+## Installation
 
 ```bash
 npm install @syncfusion/ai-core @syncfusion/ai-contract @syncfusion/ai-providers
@@ -10,9 +10,9 @@ npm install @syncfusion/ai-core @syncfusion/ai-contract @syncfusion/ai-providers
 
 Requires Node.js 20 or later.
 
-## Quickstart: a weather agent
+## Quick Start
 
-A typed tool, `generate`, `stream` and `stopWhen`.
+Define a typed tool, create a provider, and run the agent:
 
 ```ts
 import { jsonSchema, tool } from "@syncfusion/ai-contract";
@@ -28,7 +28,6 @@ const getWeather = tool({
 
 const provider = new OllamaProvider({ name: "ollama", modelId: "qwen2.5:1.5b", endpoint: "http://127.0.0.1:11434" });
 
-// The loop ends when the model answers, or after 5 steps.
 const runner = new SfRunner({
   provider,
   instructions: "You answer weather questions. Use the get_weather tool.",
@@ -36,17 +35,93 @@ const runner = new SfRunner({
   stopWhen: [isStepCount(5)],
 });
 
-// generate: wait for the whole answer.
 const result = await runner.generate("What is the weather in Rome?");
 console.log(result.text, result.usage.totalTokens);
+```
 
-// stream: read the text as it is written, then the same result.
+## Streaming
+
+```ts
 const streaming = runner.stream("What is the weather in Rome?");
 for await (const piece of streaming.textStream) process.stdout.write(piece);
 console.log((await streaming.result).steps.length, "steps");
 ```
 
-## Main features
+## Structured Output
+
+```ts
+import { jsonSchema } from "@syncfusion/ai-contract";
+import { Output, SfRunner } from "@syncfusion/ai-core";
+
+const runner = new SfRunner({
+  provider,
+  outputSchema: Output.object({
+    schema: jsonSchema({
+      type: "object",
+      properties: {
+        city: { type: "string" },
+        temperatureC: { type: "number" },
+      },
+      required: ["city", "temperatureC"],
+      additionalProperties: false,
+    }),
+  }),
+});
+
+const result = await runner.generate("Return JSON for the weather in Paris.");
+console.log(result.output);
+```
+
+## Routing and Fallback
+
+Pass multiple providers and choose a route order:
+
+```ts
+const runner = new SfRunner({
+  providers: [primary, backup],
+  routing: { order: ["primary", "backup"] },
+});
+```
+
+Use `isStepCount()`, `hasToolCall()`, `isLoopFinished()`, or `isTokenBudget()` to control when a tool loop ends.
+
+## Approvals
+
+Tools can pause a run before execution:
+
+```ts
+const refund = tool({
+  name: "refund",
+  description: "Refund an order",
+  inputSchema: emptySchema,
+  requiresApproval: true,
+  execute: async () => "refunded",
+});
+
+const paused = await runner.generate("Refund order 123");
+const resumed = await runner.resume({
+  runId: paused.runId,
+  toolCallId: "tool-call-id",
+  approved: true,
+});
+```
+
+## Test a Model
+
+`createDelegateProvider()` wraps a complete or streaming function, so tests and custom model integrations need no network call:
+
+```ts
+import { createDelegateProvider, SfRunner } from "@syncfusion/ai-core";
+
+const provider = createDelegateProvider({
+  complete: async () => ({ text: "Rome." }),
+});
+
+const result = await new SfRunner({ provider }).generate("Capital of Italy?");
+console.log(result.text);
+```
+
+## Main Features
 
 - **Providers and fallback:** pass one `provider`, or several with `providers` and `routing: { order }`. `runner.getProvider("primary")` returns the instance.
   ```ts
@@ -57,3 +132,10 @@ console.log((await streaming.result).steps.length, "steps");
 - **Structured output:** `Output` constrains the answer to a schema.
 - **Stop conditions:** `isStepCount(n)` and the other `stopWhen` helpers end a tool loop.
 - **`@syncfusion/ai-core/ui` (experimental):** A2UI, trace panel and JS host view models. These APIs can change in a minor release.
+
+## Related Packages
+
+- [AI Contract](../ai-contract)
+- [AI Providers](../ai-providers)
+- [AI Governance](../ai-governance)
+- [AI Diagnostics](../ai-diagnostics)

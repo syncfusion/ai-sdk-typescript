@@ -1,38 +1,61 @@
 # @syncfusion/ai-contract
 
-The shared types of the Syncfusion® AI SDK for TypeScript: run records, messages, typed tools, JSON patches, feedback records and the `run.schema.json` they validate against. Every other `@syncfusion/ai-*` package builds on it.
+The shared contract for the Syncfusion AI SDK for TypeScript. It defines typed tools, model requests, run records, provider metadata, structured schemas, run events, governance types, and telemetry types used across the SDK.
 
-## Install
+## Installation
 
-```bash
+```shell
 npm install @syncfusion/ai-contract
 ```
 
 Requires Node.js 20 or later.
 
-## Define a typed tool
+## Define a Typed Tool
 
 ```ts
 import { jsonSchema, tool } from "@syncfusion/ai-contract";
 
 const weather = tool({
   name: "get_weather",
-  description: "Weather for a city.",
+  description: "Get the weather for a city",
   inputSchema: jsonSchema<{ city: string; unit?: "c" | "f" }>({
     type: "object",
-    properties: { city: { type: "string" }, unit: { type: "string", enum: ["c", "f"] } },
+    properties: {
+      city: { type: "string" },
+      unit: { type: "string", enum: ["c", "f"] },
+    },
     required: ["city"],
   }),
-  execute: ({ city }) => `Sunny in ${city}`, // city is typed
+  execute: async ({ city, unit = "c" }) => ({
+    city,
+    unit,
+    temperature: 21,
+  }),
 });
 ```
 
-`inputSchema` can also be a Standard Schema validator (Zod 3.24 or later and others). Pass the tool to the runner as `tools: [weather]`, or as a tool set `tools: { weather }` where the key names the tool.
+`inputSchema` accepts JSON Schema nodes or Standard Schema validators such as Zod. Pass tools as an array or named tool set:
 
-## What it gives you
+```ts
+tools: [weather]
+tools: { weather }
+```
 
-- **Run records:** `RunRecord`, `RunMessage` and the run update events, validated by `run.schema.json`.
-- **Tools:** `tool()`, `jsonSchema()`, `ToolDeclaration`, approval and reversibility fields.
-- **Provider model type:** `AIProvider`, the one interface `SfRunner` and the provider classes share.
-- **Errors:** `AI_ERROR_CODES` and typed SDK errors.
-- **Telemetry control:** `Telemetry.disable()` turns off the anonymous development-time usage events (seven events, sent only when `NODE_ENV` is `development`, never with prompts, tool names, model ids, endpoints or keys). Call it before first use.
+## Main Features
+
+- **Tools:** `tool()`, `jsonSchema()`, Standard Schema conversion, approval fields, reversibility metadata, and typed execution results.
+- **Run records:** `RunRecord`, `RunMessage`, run events, run spans, steps, usage, outcomes, and JSON patch operations.
+- **Provider contracts:** `AIProvider`, model requests and responses, provider options, model metadata, and token counts.
+- **Structured models:** schema nodes, output metadata, citations, feedback reasons, and UI definitions.
+- **Governance types:** tenant identity, guardrail findings, PII types, context reports, and tool authorization policies.
+- **Errors:** `AIError`, `AI_ERROR_CODES`, credential redaction, and documentation URLs.
+- **Telemetry:** OpenTelemetry names and attributes, pricing, telemetry control, and anonymous development-time event helpers.
+
+## Package Role
+
+`@syncfusion/ai-contract` is the foundation package. Other SDK packages consume these types but do not require it to be replaced when switching model providers.
+
+- [AI Core](../ai-core)
+- [AI Providers](../ai-providers)
+- [AI Governance](../ai-governance)
+- [AI Diagnostics](../ai-diagnostics)

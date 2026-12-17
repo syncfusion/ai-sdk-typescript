@@ -1,21 +1,100 @@
 # @syncfusion/ai-diagnostics
 
-See and check agent runs, for the Syncfusion® AI SDK for TypeScript: replay saved runs, score them with evaluation packs, sample completed runs, estimate cost, export OpenTelemetry spans and inspect traces locally.
+Evaluation and observability tools for the Syncfusion AI SDK for TypeScript. Replay saved runs, score agent behavior, estimate model cost, export OpenTelemetry spans, build an offline trace viewer, and inspect traces through a local MCP server.
 
-## Install
+## Installation
 
-```bash
+```shell
 npm install @syncfusion/ai-core @syncfusion/ai-diagnostics
 ```
 
 Requires Node.js 20 or later.
 
-## Main features
+## Replay and Evaluate
 
-- **Scorers:** `RunStatusSpanScorer`, `ToolCallEquivalenceScorer`, `GroundednessScorer`, `CitationAnchorScorer`, `PiiLeakAbsenceScorer`, `OnlineQualityScorer` (samples production runs).
-- **Cost:** `ModelPricingTable` estimates cost per run from token counts.
-- **OpenTelemetry:** `SfOtelExporter` exports spans; user text is not exported.
-- **Local trace server:** `SfTraceServer` is an MCP server with `traces_list_runs`, `traces_get_run_detail`, `traces_get_context_report`, `traces_list_gaps` and `traces_summarize_cost_and_failures`.
-- **CLI:** `syncfusion-ai-eval` scores runs, and `syncfusion-ai-eval trace` exports saved runs to an offline HTML viewer. Use `runSfEvalCli` from a script.
+Replay a stored run and score the regenerated run:
 
-The guide walks through catching a regression: score a changed run against a baseline, export its spans, and browse both in the local trace server.
+```ts
+import {
+  replayWithScorers,
+  EVAL_PACKS,
+} from "@syncfusion/ai-diagnostics";
+
+const report = await replayWithScorers(
+  recordedRun,
+  runner,
+  EVAL_PACKS["control-mutation"],
+);
+
+console.log(report.passed, report.scores);
+```
+
+Individual scorers include:
+
+- `RunStatusSpanScorer`
+- `ToolCallEquivalenceScorer`
+- `GroundednessScorer`
+- `CitationAnchorScorer`
+- `PiiLeakAbsenceScorer`
+- `A2UiPaletteComplianceScorer`
+- `EvalCriteriaJudge`
+- `OnlineQualityScorer`
+
+## Replay a Single Run
+
+```ts
+import { replay } from "@syncfusion/ai-diagnostics";
+
+await replay(recordedRun, runner, (produced) =>
+  produced.status === "completed"
+);
+```
+
+## Cost and OpenTelemetry
+
+`ModelPricingTable` estimates cost from token counts. `SfOtelExporter` exports run and tool spans to an OpenTelemetry endpoint.
+
+```ts
+import {
+  ModelPricingTable,
+  SfOtelExporter,
+} from "@syncfusion/ai-diagnostics";
+
+const pricing = new ModelPricingTable();
+const exporter = new SfOtelExporter();
+```
+
+## Trace Viewer
+
+```ts
+import {
+  buildTraceExport,
+  renderTraceViewer,
+} from "@syncfusion/ai-diagnostics";
+```
+
+Use `SfTraceServer` to expose local MCP tools for listing runs, retrieving run details and context reports, finding gaps, and summarizing cost and failures.
+
+## Trace CLI
+
+```shell
+syncfusion-ai-eval trace --runs ./runs --out trace.html
+```
+
+CLI options:
+
+- `--runs <file|dir>`: Run record JSON file or directory
+- `--out <file>`: Output HTML file, default `trace.html`
+- `--no-open`: Do not open the browser
+- `--no-redact`: Export without trace redaction
+
+By default, exporting a trace requires `@syncfusion/ai-governance` and redacts run data. Use `--no-redact` only when the generated trace is allowed to contain prompts and tool data in full.
+
+For script use, call `runSfEvalCli()` or `runSfEvalCli` from `@syncfusion/ai-diagnostics`.
+
+## Related Packages
+
+- [AI Contract](../ai-contract)
+- [AI Core](../ai-core)
+- [AI Governance](../ai-governance)
+- [AI Providers](../ai-providers)
