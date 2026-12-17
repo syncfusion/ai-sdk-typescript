@@ -44,4 +44,4 @@ console.log(result.text);
 ## Next steps
 
 - Package guides: <https://help.syncfusion.com/ai-sdk/typescript/>
-- Errors carry a `docsUrl` that links to <https://help.syncfusion.com/ai-sdk/errors/>.
+- Errors carry a `docsUrl` that links to <https://help.syncfusion.com/ai-sdk/typescript/reference/error-codes>.
