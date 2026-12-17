@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AI SDK trace</title>
+<!--
+  Syncfusion AI SDK trace viewer (contract/hub-shared/trace-viewer, D-075 D7).
+  Both SDKs' `trace` commands replace the placeholder in the data block with the trace export
+  document (trace-export.schema.json) as canonical JSON, every "<" written as <.
+  The page is read-only and makes no network request; the CSP above blocks any that a run tried.
+-->
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --panel: #f5f6f8; --text: #1b1d21; --muted: #5b6270; --line: #d9dce2;
+  --focus: #1a5fd0; --fail: #b3261e; --fail-bg: #fdecea; --ok: #1e6b35; --ok-bg: #e6f4ea;
+  --warn: #7a4b00; --warn-bg: #fff4e0; --sel: #e4ecfb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171b; --panel: #1e2127; --text: #e7e9ee; --muted: #a3a9b6; --line: #343a45;
+    --focus: #8ab4ff; --fail: #ffb4ab; --fail-bg: #3b1d1b; --ok: #9bd8a8; --ok-bg: #18301f;
+    --warn: #ffd08a; --warn-bg: #3a2c12; --sel: #23324d;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 18px; }
+header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.notice { margin: 12px 16px 0; padding: 8px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); }
+main { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; min-height: calc(100vh - 64px); }
+@media (max-width: 720px) { main { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
+nav { border-right: 1px solid var(--line); padding: 8px; }
+nav h2, section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 8px 8px 6px; }
+[role="listbox"] { list-style: none; margin: 0; padding: 0; }
+[role="option"] { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: grid; gap: 2px; }
+[role="option"][aria-selected="true"] { background: var(--sel); }
+[role="listbox"]:focus { outline: none; }
+[role="listbox"]:focus [aria-selected="true"], [role="option"]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.run-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.badge { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; width: fit-content; }
+.badge.failed { background: var(--fail-bg); color: var(--fail); }
+.badge.completed { background: var(--ok-bg); color: var(--ok); }
+.badge.other { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+section#run { padding: 8px 16px 24px; min-width: 0; }
+dl.summary { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 16px; }
+dl.summary dt { color: var(--muted); }
+dl.summary dd { margin: 0; overflow-wrap: anywhere; }
+details { border: 1px solid var(--line); border-radius: 6px; margin: 8px 0; background: var(--panel); }
+summary { padding: 8px 12px; cursor: pointer; font-weight: 600; }
+summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.body { padding: 0 12px 12px; }
+.empty { color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.error-code { color: var(--fail); font-weight: 600; }
+.skipped { margin: 12px 8px; font-size: 13px; color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI SDK trace</h1>
+  <p id="meta"></p>
+</header>
+<div id="notice" class="notice" role="note" hidden></div>
+<main>
+  <nav aria-labelledby="runs-heading">
+    <h2 id="runs-heading">Runs</h2>
+    <ul id="runs" role="listbox" tabindex="0" aria-labelledby="runs-heading"></ul>
+    <div id="skipped" class="skipped"></div>
+  </nav>
+  <section id="run" aria-live="polite"></section>
+</main>
+<script type="application/json" id="sf-ai-trace-data">/*__SF_AI_TRACE_DATA__*/</script>
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("sf-ai-trace-data").textContent);
+  var runs = data.runs || [];
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (key) {
+      if (key === "text") node.textContent = attrs[key];
+      else if (key === "className") node.className = attrs[key];
+      else node.setAttribute(key, attrs[key]);
+    });
+    (children || []).forEach(function (child) { if (child) node.appendChild(child); });
+    return node;
+  }
+  function text(value) { return value === undefined || value === null ? "" : String(value); }
+  function pretty(value) {
+    if (value === undefined) return "";
+    if (typeof value === "string") {
+      try { return JSON.stringify(JSON.parse(value), null, 2); } catch (e) { return value; }
+    }
+    return JSON.stringify(value, null, 2);
+  }
+  function badge(status) {
+    var kind = status === "failed" ? "failed" : status === "completed" ? "completed" : "other";
+    var label = status === "failed" ? "Failed" : status === "completed" ? "Completed" : text(status).replace(/^./, function (c) { return c.toUpperCase(); });
+    return el("span", { className: "badge " + kind, text: label });
+  }
+  function errorCodes(run) {
+    return (run.spans || []).filter(function (span) { return span.attributes && span.attributes["sf.ai.error.code"]; })
+      .map(function (span) { return span.attributes["sf.ai.error.code"]; });
+  }
+  function table(headers, rows) {
+    if (!rows.length) return el("p", { className: "empty", text: "None in this run." });
+    return el("table", {}, [
+      el("thead", {}, [el("tr", {}, headers.map(function (h) { return el("th", { scope: "col", text: h }); }))]),
+      el("tbody", {}, rows.map(function (cells) {
+        return el("tr", {}, cells.map(function (cell) {
+          return el("td", {}, [typeof cell === "object" && cell !== null && cell.nodeType ? cell : el("span", { text: text(cell) })]);
+        }));
+      }))
+    ]);
+  }
+  function section(title, content, open) {
+    var details = el("details", open ? { open: "" } : {}, [el("summary", { text: title }), el("div", { className: "body" }, [content])]);
+    return details;
+  }
+  function argumentsFor(run, toolName, toolCallId) {
+    var sources = (run.pendingApprovals || []).concat(run.approvals || []);
+    for (var i = 0; i < sources.length; i++) {
+      var item = sources[i];
+      if ((toolCallId && item.toolCallId === toolCallId) || (!toolCallId && item.toolName === toolName)) {
+        if (item.input !== undefined) return item.input;
+      }
+    }
+    return undefined;
+  }
+  function toolCalls(run) {
+    return (run.messages || []).filter(function (m) { return m.role === "tool"; }).map(function (m) {
+      var args = argumentsFor(run, m.toolName, m.toolCallId);
+      return [
+        el("span", { className: "run-id", text: text(m.toolName) }),
+        args === undefined ? el("span", { className: "empty", text: "Not in the run record" }) : el("pre", { text: pretty(args) }),
+        el("pre", { text: pretty(m.text) })
+      ];
+    });
+  }
+  function spanRows(run) {
+    return (run.spans || []).map(function (span) {
+      var timing = span.startMs !== undefined ? "+" + span.startMs + " ms" : "#" + span.startOffset;
+      if (span.durationMs !== undefined) timing += ", " + span.durationMs + " ms";
+      var code = span.attributes && span.attributes["sf.ai.error.code"];
+      var name = [span.toolName, span.provider, span.modelId].filter(Boolean).join(" ");
+      return [
+        span.kind,
+        name,
+        code ? el("span", {}, [el("span", { text: span.state + " " }), el("span", { className: "error-code", text: code })]) : span.state,
+        timing,
+        span.attributes ? el("pre", { text: Object.keys(span.attributes).sort().map(function (k) { return k + " = " + span.attributes[k]; }).join("\n") }) : ""
+      ];
+    });
+  }
+  function showRun(index) {
+    var run = runs[index];
+    var host = document.getElementById("run");
+    host.textContent = "";
+    if (!run) { host.appendChild(el("p", { className: "empty", text: "No valid run records in this file." })); return; }
+    var codes = errorCodes(run);
+    var summary = el("dl", { className: "summary" }, []);
+    [["Run", run.id], ["Status", null], ["Failure reason", run.failureReason], ["Error code", codes.join(", ")],
+     ["Started", run.startedAt], ["Thread", run.threadId], ["Runner", run.runner && run.runner.id]].forEach(function (pair) {
+      if (pair[0] !== "Status" && !pair[1]) return;
+      summary.appendChild(el("dt", { text: pair[0] }));
+      summary.appendChild(el("dd", { className: pair[0] === "Error code" ? "error-code" : "" }, [pair[0] === "Status" ? badge(run.status) : el("span", { text: text(pair[1]) })]));
+    });
+    host.appendChild(el("h2", { text: "Run details" }));
+    host.appendChild(summary);
+    host.appendChild(section("Messages (" + (run.messages || []).length + ")", table(["Role", "Text"], (run.messages || []).map(function (m) {
+      return [m.role + (m.toolName ? " (" + m.toolName + ")" : ""), el("pre", { text: text(m.text) })];
+    })), true));
+    host.appendChild(section("Tool calls (" + toolCalls(run).length + ")", table(["Tool", "Arguments", "Result"], toolCalls(run)), true));
+    host.appendChild(section("Spans (" + (run.spans || []).length + ")", table(["Kind", "Name", "State", "Timing", "Attributes"], spanRows(run)), run.status === "failed"));
+    var approvals = (run.approvals || []).map(function (a) { return [a.toolName, a.result, el("pre", { text: pretty(a.input) })]; })
+      .concat((run.pendingApprovals || []).map(function (a) { return [a.toolName, "pending", el("pre", { text: pretty(a.input) })]; }));
+    host.appendChild(section("Approvals (" + approvals.length + ")", table(["Tool", "Result", "Input"], approvals)));
+    host.appendChild(section("Guardrail findings (" + (run.guardrailFindings || []).length + ")", table(["Rule", "Category", "Action", "Description"],
+      (run.guardrailFindings || []).map(function (f) { return [f.ruleId, f.category, f.actionTaken, f.description]; }))));
+    host.appendChild(section("Run record (JSON)", el("pre", { text: JSON.stringify(run, null, 2) })));
+  }
+
+  document.getElementById("meta").textContent = runs.length + (runs.length === 1 ? " run" : " runs") +
+    " · generated " + text(data.generatedAt) + " · " + (data.redacted ? "redacted" : "not redacted");
+  if (!data.redacted) {
+    var notice = document.getElementById("notice");
+    notice.hidden = false;
+    notice.textContent = "Not redacted: this file contains prompts and tool data in full. Do not share it.";
+  }
+  if ((data.skipped || []).length) {
+    document.getElementById("skipped").textContent = "Skipped (not valid run records): " +
+      data.skipped.map(function (s) { return s.file; }).join(", ");
+  }
+
+  var list = document.getElementById("runs");
+  var selected = 0;
+  runs.forEach(function (run, index) {
+    var codes = errorCodes(run);
+    var item = el("li", { role: "option", id: "run-option-" + index, "aria-selected": "false" }, [
+      el("span", { className: "run-id", text: run.id }),
+      el("span", {}, [badge(run.status), codes.length ? el("span", { className: "error-code", text: " " + codes[0] }) : null])
+    ]);
+    item.addEventListener("click", function () { select(index); list.focus(); });
+    list.appendChild(item);
+  });
+  function select(index, fromKeyboard) {
+    if (!runs.length) return showRun(-1);
+    selected = Math.max(0, Math.min(runs.length - 1, index));
+    Array.prototype.forEach.call(list.children, function (child, i) { child.setAttribute("aria-selected", i === selected ? "true" : "false"); });
+    list.setAttribute("aria-activedescendant", "run-option-" + selected);
+    if (fromKeyboard) list.children[selected].scrollIntoView({ block: "nearest" });
+    showRun(selected);
+  }
+  list.addEventListener("keydown", function (event) {
+    var keys = { ArrowDown: selected + 1, ArrowUp: selected - 1, Home: 0, End: runs.length - 1 };
+    if (event.key in keys) { event.preventDefault(); select(keys[event.key], true); }
+  });
+  select(0);
+})();
+</script>
+</body>
+</html>
