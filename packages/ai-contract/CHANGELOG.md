@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 36.1.28
 
 Essential Studio 2026 Volume 4 introduces the Syncfusion AI SDK for building AI assistants in TypeScript apps. `@syncfusion/ai-contract` is the shared foundation that the other packages build on.
 
@@ -9,7 +9,3 @@ Essential Studio 2026 Volume 4 introduces the Syncfusion AI SDK for building AI 
 * Model types. The request and turn types that every provider implements.
 * Governance types. Tenant identity, tool authorization, PII and guardrail pipeline types, and the context report.
 * Telemetry names. OpenTelemetry span names, attributes, and the pricing table type.
-
-## 36.1.28
-
-First public release of @syncfusion/ai-contract.

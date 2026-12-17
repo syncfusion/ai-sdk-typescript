@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 36.1.28
 
 Essential Studio 2026 Volume 4 introduces the Syncfusion AI SDK for building AI assistants in TypeScript apps. `@syncfusion/ai-diagnostics` tests and monitors agents.
 
@@ -9,6 +9,3 @@ Essential Studio 2026 Volume 4 introduces the Syncfusion AI SDK for building AI 
 * Observability. Track latency, usage, and errors with OpenTelemetry, and inspect traces locally.
 * Simulation. Play scripted user personas against an agent and score the runs.
 
-## 36.1.28
-
-First public release of @syncfusion/ai-diagnostics.
