@@ -224,10 +224,6 @@ const runner = new SfRunner({
 - Export OpenTelemetry spans
 - View traces in a local HTML viewer or MCP trace server
 
-```shell
-npx syncfusion-ai-eval
-```
-
 ## Package Overview
 
 | Package | Purpose |
