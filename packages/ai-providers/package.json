@@ -1,0 +1,37 @@
+{
+  "name": "@syncfusion/ai-providers",
+  "version": "0.0.0-placeholder",
+  "private": true,
+  "license": "SEE LICENSE IN https://www.syncfusion.com/nuget/license",
+  "repository": { "type": "git", "url": "git+https://gitea.syncfusion.com/essential-studio/ai-sdk-typescript.git", "directory": "packages/ai-providers" },
+  "engines": { "node": ">=20" },
+  "type": "module",
+  "sideEffects": false,
+  "description": "Connect Syncfusion AI SDK agents to OpenAI, Azure OpenAI, Anthropic, Gemini, Amazon Bedrock, Ollama and Foundry Local.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@syncfusion/ai-contract": "*"
+  },
+  "scripts": {
+    "test": "node ../../node_modules/typescript/bin/tsc -p ../../tsconfig.scripts.json && node ../../scripts/run-tests.js providers",
+    "build": "tsc -p tsconfig.json",
+    "qualify": "node ../../scripts/build-tests.mjs && node test/qualification/qualify.js",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

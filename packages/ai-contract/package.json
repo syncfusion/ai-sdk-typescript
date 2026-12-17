@@ -1,0 +1,34 @@
+{
+  "name": "@syncfusion/ai-contract",
+  "version": "0.0.0-placeholder",
+  "private": true,
+  "license": "SEE LICENSE IN https://www.syncfusion.com/nuget/license",
+  "repository": { "type": "git", "url": "git+https://gitea.syncfusion.com/essential-studio/ai-sdk-typescript.git", "directory": "packages/ai-contract" },
+  "engines": { "node": ">=20" },
+  "type": "module",
+  "sideEffects": false,
+  "description": "The foundation of the Syncfusion AI SDK for TypeScript. It defines the tools and run records that your agents, runtimes and test tools share.",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "test": "node ../../node_modules/typescript/bin/tsc -p ../../tsconfig.scripts.json && node ../../scripts/run-tests.js contract",
+    "build": "tsc -p tsconfig.json",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
