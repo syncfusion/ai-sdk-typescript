@@ -15,10 +15,66 @@ Requires Node.js 20 or later.
 Replay a stored run and score the regenerated run:
 
 ```ts
+import type { RunRecord } from "@syncfusion/ai-contract";
+import { createDelegateProvider, SfRunner } from "@syncfusion/ai-core";
 import {
   replayWithScorers,
   EVAL_PACKS,
 } from "@syncfusion/ai-diagnostics";
+
+const provider = createDelegateProvider({
+  name: "refund-test",
+  modelId: "refund-model",
+  complete: async () => ({
+    text: "Order 123 was refunded.",
+  }),
+});
+
+const coreRunner = new SfRunner({
+  provider,
+  instructions: "Answer refund requests concisely.",
+});
+
+// Diagnostics expects runner.run(prompt, context) and a RunRecord result.
+// Wrap SfRunner because generate() returns RunResult, not RunRecord.
+const runner = {
+  run: async (
+    prompt: string,
+    context: { sourceRunId: string },
+  ): Promise<RunRecord> => {
+    const result = await coreRunner.generate(prompt, {
+      id: `replay-${context.sourceRunId}`,
+      runner: {
+        id: "refund-example-runner",
+        kind: "syncfusion-runner",
+      },
+    });
+
+    return result.record;
+  },
+};
+
+const recordedRun: RunRecord = {
+  schemaVersion: 1,
+  id: "run-123",
+  runner: {
+    id: "refund-example-runner",
+    kind: "syncfusion-runner",
+  },
+  startedAt: "2026-12-18T08:00:00.000Z",
+  status: "completed",
+  messages: [
+    {
+      role: "user",
+      text: "Refund order 123",
+    },
+    {
+      role: "assistant",
+      text: "Order 123 was refunded.",
+    },
+  ],
+  spans: [],
+};
 
 const report = await replayWithScorers(
   recordedRun,

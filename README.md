@@ -36,12 +36,29 @@ npm install @syncfusion/ai-governance @syncfusion/ai-diagnostics
 
 ## Quick Start
 
+In this example, we use the Azure OpenAI provider to demonstrate how to configure and run an agent using the Syncfusion AI SDK for TypeScript.
+
+### Connect to Azure OpenAI
+
+The SDK calls Azure OpenAI directly from a server-side Node.js process. Use environment variables for credentials; do not expose an Azure OpenAI API key in browser code or a public repository.
+
+Set the following environment variables:
+
+```text
+AZURE_OPENAI_ENDPOINT=https://<resource-name>.openai.azure.com
+AZURE_OPENAI_DEPLOYMENT=<your-chat-deployment-name>
+AZURE_OPENAI_API_KEY=<your-api-key>
+AZURE_OPENAI_API_VERSION=2024-10-21
+```
+
+Then create the provider and run an agent:
+
 ### Run a Tool-Calling Agent
 
 ```ts
 import { jsonSchema, tool } from "@syncfusion/ai-contract";
 import { SfRunner, isStepCount } from "@syncfusion/ai-core";
-import { OllamaProvider } from "@syncfusion/ai-providers";
+import { AzureOpenAIProvider } from "@syncfusion/ai-providers";
 
 const getWeather = tool({
   name: "get_weather",
@@ -60,10 +77,22 @@ const getWeather = tool({
   }),
 });
 
-const provider = new OllamaProvider({
-  name: "ollama",
-  modelId: "qwen2.5:1.5b",
-  endpoint: "http://127.0.0.1:11434",
+const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
+const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT;
+const apiKey = process.env.AZURE_OPENAI_API_KEY;
+
+if (!endpoint || !deploymentName || !apiKey) {
+  throw new Error(
+    "Set AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_DEPLOYMENT, and AZURE_OPENAI_API_KEY.",
+  );
+}
+
+const provider = new AzureOpenAIProvider({
+  name: "azure",
+  endpoint,
+  deploymentName,
+  apiKey,
+  apiVersion: process.env.AZURE_OPENAI_API_VERSION ?? "2024-10-21",
 });
 
 const runner = new SfRunner({
@@ -93,13 +122,12 @@ console.log(`\nCompleted in ${finalResult.steps.length} steps`);
 ### Generate Structured Data
 
 ```ts
-import { jsonSchema } from "@syncfusion/ai-contract";
 import { Output, SfRunner } from "@syncfusion/ai-core";
 
 const runner = new SfRunner({
   provider,
   outputSchema: Output.object({
-    schema: jsonSchema({
+    schema: {
       type: "object",
       properties: {
         city: { type: "string" },
@@ -108,7 +136,7 @@ const runner = new SfRunner({
       },
       required: ["city", "temperatureC", "sky"],
       additionalProperties: false,
-    }),
+    },
   }),
 });
 
@@ -135,12 +163,24 @@ console.log(result.text);
 
 ## Models and Providers
 
-Connect the same runner to a local or hosted model provider. Switching providers does not change the agent implementation.
+Connect the same runner to a hosted or local model provider. Switching providers does not change the agent implementation. Azure OpenAI requires the deployed model name in `deploymentName`; `modelId` is optional and is not used as the Azure deployment name.
 
 ```ts
-import { OpenAIProvider, OllamaProvider } from "@syncfusion/ai-providers";
+import {
+  AzureOpenAIProvider,
+  OpenAIProvider,
+  OllamaProvider,
+} from "@syncfusion/ai-providers";
 
-const cloud = new OpenAIProvider({
+const azure = new AzureOpenAIProvider({
+  name: "azure",
+  endpoint: process.env.AZURE_OPENAI_ENDPOINT!,
+  deploymentName: process.env.AZURE_OPENAI_DEPLOYMENT!,
+  apiKey: process.env.AZURE_OPENAI_API_KEY!,
+  apiVersion: process.env.AZURE_OPENAI_API_VERSION ?? "2024-10-21",
+});
+
+const openAI = new OpenAIProvider({
   name: "openai",
   modelId: "gpt-4o-mini",
   apiKey: process.env.OPENAI_API_KEY,
@@ -173,9 +213,9 @@ Use more than one provider and control the route order:
 
 ```ts
 const runner = new SfRunner({
-  providers: [cloud, local],
+  providers: [azure, openAI, local],
   routing: {
-    order: ["openai", "ollama"],
+    order: ["azure", "openai", "ollama"],
   },
 });
 ```

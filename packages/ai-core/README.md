@@ -50,13 +50,12 @@ console.log((await streaming.result).steps.length, "steps");
 ## Structured Output
 
 ```ts
-import { jsonSchema } from "@syncfusion/ai-contract";
 import { Output, SfRunner } from "@syncfusion/ai-core";
 
 const runner = new SfRunner({
   provider,
   outputSchema: Output.object({
-    schema: jsonSchema({
+    schema: {
       type: "object",
       properties: {
         city: { type: "string" },
@@ -64,7 +63,7 @@ const runner = new SfRunner({
       },
       required: ["city", "temperatureC"],
       additionalProperties: false,
-    }),
+    },
   }),
 });
 
@@ -93,17 +92,40 @@ Tools can pause a run before execution:
 const refund = tool({
   name: "refund",
   description: "Refund an order",
-  inputSchema: emptySchema,
+  inputSchema: {
+    type: "object",
+    properties: {
+      orderId: {
+        type: "string",
+        description: "The order ID to refund",
+      },
+    },
+    required: ["orderId"],
+    additionalProperties: false,
+  },
   requiresApproval: true,
   execute: async () => "refunded",
 });
 
-const paused = await runner.generate("Refund order 123");
-const resumed = await runner.resume({
-  runId: paused.runId,
-  toolCallId: "tool-call-id",
-  approved: true,
+const paused = await runner.generate("Refund order 123", {
+  id: "refund-order-123",
 });
+
+if (paused.isPaused) {
+  const approval = paused.pendingApprovals?.[0];
+
+  if (!approval) {
+    throw new Error("The paused run has no pending approval");
+  }
+
+  const resumed = await runner.resume({
+    runId: paused.record.id,
+    toolCallId: approval.toolCallId,
+    approved: true,
+  });
+
+  console.log(resumed.text);
+}
 ```
 
 ## Test a Model
