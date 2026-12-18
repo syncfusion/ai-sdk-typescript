@@ -1,0 +1,45 @@
+{
+  "name": "@syncfusion/ai-diagnostics",
+  "version": "0.0.0-placeholder",
+  "private": true,
+  "license": "SEE LICENSE IN https://www.syncfusion.com/nuget/license",
+  "repository": { "type": "git", "url": "git+https://gitea.syncfusion.com/essential-studio/ai-sdk-typescript.git", "directory": "packages/ai-diagnostics" },
+  "engines": { "node": ">=20" },
+  "type": "module",
+  "sideEffects": false,
+  "description": "Test and monitor TypeScript AI agents. Replay past runs for evaluation, track cost with OpenTelemetry, inspect traces locally, and use ready-made eval packs.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@syncfusion/ai-contract": "*"
+  },
+  "peerDependencies": {
+    "@syncfusion/ai-governance": "*"
+  },
+  "peerDependenciesMeta": {
+    "@syncfusion/ai-governance": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node ../../node_modules/typescript/bin/tsc -p ../../tsconfig.scripts.json && node ../../scripts/run-tests.js eval",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "files": [
+    "bin",
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
