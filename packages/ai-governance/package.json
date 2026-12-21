@@ -1,0 +1,39 @@
+{
+  "name": "@syncfusion/ai-governance",
+  "version": "0.0.0-placeholder",
+  "private": true,
+  "license": "SEE LICENSE IN https://www.syncfusion.com/nuget/license",
+  "repository": { "type": "git", "url": "git+https://gitea.syncfusion.com/essential-studio/ai-sdk-typescript.git", "directory": "packages/ai-governance" },
+  "engines": { "node": ">=20" },
+  "type": "module",
+  "sideEffects": false,
+  "description": "Safety controls for TypeScript AI agents that work fully offline, including guardrails, PII redaction, prompt-injection defense, user identity pass-through, and a tamper-evident audit log.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@syncfusion/ai-contract": "*"
+  },
+  "devDependencies": {
+    "@syncfusion/ai-core": "*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node ../../node_modules/typescript/bin/tsc -p ../../tsconfig.scripts.json && node ../../scripts/run-tests.js governance",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
